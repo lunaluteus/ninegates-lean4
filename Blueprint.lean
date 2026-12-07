@@ -6,6 +6,8 @@ import VersoBlueprint.Commands.Summary
 import Ninegates
 import Blueprint.EnumFree
 import Blueprint.MeldAI
+import Blueprint.WaitAI
+import Blueprint.CongruenceAI
 
 open Verso.Genre Verso.Genre.Manual Informal
 
