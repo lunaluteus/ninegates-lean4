@@ -1,0 +1,52 @@
+# Replace these sample values when setting up a TinyTau project.
+# GitHub repository names use OWNER/REPO, without a URL or a .git suffix.
+
+# Repository publishing Pandoc JSON AST releases (tag `ast-<human-commit-sha>`,
+# asset `ast.tar.gz`) for the human-authored mathematical writings.
+human-repo: lunaluteus/ninegates-lean4
+
+# Branch of human-repo tracked by Sync.
+human-branch: human-roadmap
+
+# Minimum gap, in hours, between the tracked upstream commit's committer
+# timestamp and the latest upstream commit's committer timestamp.
+# Sync is allowed at or above this gap; a smaller gap skips Sync.
+# Use a non-negative number. 0 requires no positive commit-time gap.
+# The first Sync has no tracked commit and does not use this gate.
+sync-min-interval: 12
+
+# Whether the worker checks for and bumps the upstream TauCeti dependency.
+# When true, Bump triggers when TauCeti has a newer compatible Lean release
+# tag (stable `v<major>.<minor>.<patch>` or `-rc<n>`), or when PandocVerso /
+# VersoBlueprint has a newer compatible revision on the current toolchain.
+# Set to false to disable automatic bumps.
+bump: true
+
+# Optional GitHub CLI (`gh`) settings.
+# These require an authenticated `gh` CLI; when `gh` is unavailable or
+# unauthenticated, the worker skips these features.
+gh:
+  # Whether the worker checks the latest CI runs on the current branch before
+  # starting other modes and enters `Fix` mode if any workflow failed.
+  fix-ci: true
+
+  # Whether the worker automatically pushes committed work to the remote.
+  # Set to true to push automatically (waiting for active CI to finish and
+  # honoring `gh.push-min-interval`); set to false to keep all commits local.
+  auto-push: true
+
+  # Minimum interval, in minutes, from the latest CI run's creation time before
+  # `gh.auto-push` pushes again (also waits for active CI runs to complete).
+  # Bypassed when pushing a fix for a failing CI run.
+  # Use 0 to push once active CI is complete without a time delay.
+  push-min-interval: 60
+
+  # Whether the supervisor may open a PR against `human-repo` (`human-branch`)
+  # when formalization or review uncovers a substantive error in the
+  # human-authored writings (e.g., a false statement, missing hypothesis, or
+  # inconsistent definition). Disabled by default.
+  human-pr: false
+
+# Reference name for copyright and author headers at the top of Lean files.
+# Replace this placeholder during initialization.
+copyright-name: Luna Luteus

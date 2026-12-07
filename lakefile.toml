@@ -1,0 +1,34 @@
+name = "Ninegates"
+version = "0.1.0"
+keywords = ["math"]
+defaultTargets = ["Ninegates"]
+
+[leanOptions]
+pp.unicode.fun = true # pretty-prints `fun a ↦ b`
+relaxedAutoImplicit = false
+maxSynthPendingDepth = 3
+weak.verso.blueprint.project = "Ninegates"
+weak.verso.blueprint.autoDeps = true
+
+[[require]]
+name = "TauCeti"
+scope = "TauCetiProject"
+rev = "v4.37.0-rc1"
+
+[[require]]
+name = "PandocVerso"
+git = "https://github.com/sun123zxy/pandoc-verso.git"
+rev = "2c5ce3a89a477e20c3724ccc187480dfec9dd542"
+
+[[cache.service]]
+name = "tauceti"
+kind = "s3"
+artifactEndpoint = "https://cache.taucetiproject.org/artifacts"
+revisionEndpoint = "https://cache.taucetiproject.org/revisions"
+
+[[lean_lib]]
+name = "Ninegates"
+leanOptions = { weak.linter.mathlibStandardSet = true }
+
+[[lean_lib]]
+name = "Blueprint"

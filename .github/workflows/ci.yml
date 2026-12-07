@@ -1,0 +1,100 @@
+name: TinyTau CI
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - tinytau-v2
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  compare-human:
+    name: Compare Human Blueprint
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pandoc/actions/setup@v1
+        with:
+          version: '3.14'
+      - name: Verify Blueprint/ human-generated files
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 .tinytau/scripts/sync.py check
+
+  lean:
+    name: Lean Build & Axiom Audit
+    needs: compare-human
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: leanprover/lean-action@v1
+        with:
+          axiom-audit: "true"
+          axiom-audit-allow: "propext,Classical.choice,Quot.sound,sorryAx"
+
+  blueprint:
+    name: Build VersoBlueprint
+    needs: lean
+    runs-on: ubuntu-24.04
+    outputs:
+      site-artifact: ${{ steps.site-artifact.outcome }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: leanprover/lean-action@v1
+        with:
+          build: 'false'
+          use-github-cache: 'false'
+      - uses: actions/cache@v4
+        with:
+          path: .lake
+          key: blueprint-lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}
+          restore-keys: |
+            blueprint-lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+      - name: Build and verify Blueprint site
+        run: |
+          lake exe vbp build
+          lake exe vbp check
+      - name: Upload Pages artifact
+        if: github.event_name == 'push'
+        id: site-artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _out/site/html-multi
+
+  pages:
+    name: Pages
+    needs: blueprint
+    if: needs.blueprint.outputs.site-artifact == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  add-tag:
+    name: Add Tag
+    needs: lean
+    if: github.event_name == 'push' && !github.event.created
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Tag Lean toolchain updates
+        uses: leanprover-community/lean-release-tag@v1
+        continue-on-error: true
+        with:
+          do-release: true
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

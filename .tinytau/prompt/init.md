@@ -1,0 +1,39 @@
+---
+name: TinyTau Initialization (`tinytau doctor`)
+description: Run a diagnostic self-check of configuration, upstream access, and local tooling, explain each tool's role and necessity, and help initialize the project.
+---
+
+## Doctor Self-Check
+
+First read [`README.md`](/README.md), [`.tinytau/config.yml`](/.tinytau/config.yml), [`.tinytau/sync.yml`](/.tinytau/sync.yml), and [`guide/check.md`](/.tinytau/guide/check.md), then inspect the local environment:
+
+### Repository & Upstream Access
+
+- **Git & Checkout** *(Required)*: Run `git --version`, `git status`, and `git remote -v`. If `gh.auto-push` is `true`, check for an upstream tracking branch (`git rev-parse --abbrev-ref --symbolic-full-name @{u}`).
+- **TinyTau Config** *(Required for `Sync`)*: Check whether [`.tinytau/config.yml`](/.tinytau/config.yml) still contains sample placeholders, and test upstream access (`git ls-remote https://github.com/<human-repo>.git <human-branch>`).
+- **Upstream `TauCeti` Tags** *(Required when `bump: true`)*: Check `git ls-remote --tags --refs https://github.com/TauCetiProject/TauCeti.git "refs/tags/v*"`.
+
+### Local Toolchain
+
+- **Lean 4 & Lake** *(Required)*: Check `lean-toolchain`, `lakefile.toml`, and `lake --version`. Note if the project still uses the default `Library` name (optional to rename).
+- **Pandoc 3.x & Python 3** *(Required for `Sync` and `compare-human`)*: Check `pandoc --version` (3.14 recommended) and `python3 --version`.
+- **Search (`rg` / `grep`)** *(Recommended)*: Check `rg --version` or `grep --version`.
+- **`lean-lsp-mcp`** *(Optional)*: Check whether `lean-lsp-mcp` is available for interactive Lean diagnostics.
+- **GitHub CLI (`gh`)** *(Optional)*: Check `gh --version` and `gh auth status` (for `gh.*` automation and private `human-repo` access).
+
+## Report Format
+
+Present the doctor results in a concise table (`Item | Status | Necessity | Purpose`), summarizing any placeholders or missing tools.
+
+## Guided Setup
+
+Offer to help with:
+
+1. **Install or Fix Missing Tools** (OS-specific instructions).
+2. **Configure `.tinytau/config.yml`** and remind the user to enable GitHub Pages (**Settings → Pages → Source: GitHub Actions**).
+3. **Initialize the Lean Library** *(optional if keeping `Library`)*:
+   - Ask for UpperCamelCase `<ProjectName>`.
+   - Update `name`, `defaultTargets`, `weak.verso.blueprint.project`, and `[[lean_lib]] name` in `lakefile.toml`.
+   - Rename `Library.lean` / `Library/` to `<ProjectName>.lean` / `<ProjectName>/` and update imports in `Blueprint.lean`.
+   - Run `lake update` (or `lake build`) and verify per [`guide/check.md`](/.tinytau/guide/check.md).
+4. **Offer to Run the First `Sync`** via `python3 .tinytau/scripts/sync.py sync` once an AST release exists on `human-repo`.

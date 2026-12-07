@@ -1,0 +1,5 @@
+# Human commit and AST release archive currently imported into Blueprint/.
+# Sync updates both fields in the same commit as the generated files.
+# null means no human AST release has been imported yet.
+human-commit-sha: "612747220474422a56878de949a011f5295c0d1b"
+human-ast-checksum: "sha256:86195d603e0e789f1e86bfac7c1dc206b3d16a60d53bc4d7e24b8ed02dc0e900"
