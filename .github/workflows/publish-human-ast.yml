@@ -1,0 +1,71 @@
+name: Publish human blueprint AST
+on:
+  push:
+    branches: [human-roadmap]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: human-ast-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install Pandoc 3.14
+        run: |
+          set -euo pipefail
+          curl -fsSL https://github.com/jgm/pandoc/releases/download/3.14/pandoc-3.14-linux-amd64.tar.gz \
+            -o "${RUNNER_TEMP}/pandoc.tar.gz"
+          tar -xzf "${RUNNER_TEMP}/pandoc.tar.gz" -C "${RUNNER_TEMP}"
+          echo "${RUNNER_TEMP}/pandoc-3.14/bin" >> "$GITHUB_PATH"
+      - name: Render and package the human AST
+        run: |
+          set -euo pipefail
+          pandoc --version
+          mkdir -p "${RUNNER_TEMP}/ast-bundle"
+          pandoc --from=latex --to=json --citeproc --bibliography=ref.bib enum-free.tex \
+            -o "${RUNNER_TEMP}/ast-bundle/enum-free.json"
+          printf '%s\n' '{"documents":["enum-free.json"]}' > "${RUNNER_TEMP}/ast-bundle/manifest.json"
+          commit_time="$(git show -s --format=%ct "$GITHUB_SHA")"
+          tar --format=gnu --sort=name --mtime="@$commit_time" \
+            --owner=0 --group=0 --numeric-owner --mode='u=rwX,go=rX' \
+            -C "${RUNNER_TEMP}/ast-bundle" -cf - manifest.json enum-free.json |
+            gzip -n > "${RUNNER_TEMP}/ast.tar.gz"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: human-roadmap-ast
+          path: ${{ runner.temp }}/ast.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: human-roadmap-ast
+          path: ${{ runner.temp }}/release
+      - name: Publish the exact commit and its archive
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="ast-${GITHUB_SHA}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release download "$tag" --pattern ast.tar.gz --output - |
+              cmp "${RUNNER_TEMP}/release/ast.tar.gz" -
+          else
+            gh release create "$tag" "${RUNNER_TEMP}/release/ast.tar.gz" --prerelease --target "$GITHUB_SHA" --title "$tag" --notes "Pandoc JSON AST archive for $GITHUB_SHA"
+          fi
