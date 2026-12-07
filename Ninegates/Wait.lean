@@ -25,8 +25,11 @@ variable {n m : ℕ} {c : Hand n} {i j : Rank n}
 
 /-- A nonnegative hand of size `3 * m + 1` that wins on every draw. -/
 public structure FullSidedWait (c : Hand n) (m : ℕ) : Prop where
+  /-- Each rank has nonnegative multiplicity. -/
   nonneg : 0 ≤ c
+  /-- The number of tiles before drawing. -/
   size_eq : c.size = 3 * (m : ℤ) + 1
+  /-- Every draw admits a winning pair. -/
   draw : ∀ i, ∃ j, DrawPair c i j
 
 /-- A full-sided wait is live when every completed hand respects the four-copy bound. -/

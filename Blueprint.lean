@@ -8,6 +8,8 @@ import Blueprint.EnumFree
 import Blueprint.MeldAI
 import Blueprint.WaitAI
 import Blueprint.CongruenceAI
+import Blueprint.TileMoveAI
+import Blueprint.DrawPairAI
 
 open Verso.Genre Verso.Genre.Manual Informal
 
