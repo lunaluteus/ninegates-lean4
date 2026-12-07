@@ -5,6 +5,7 @@ import VersoBlueprint.Commands.Graph
 import VersoBlueprint.Commands.Summary
 import Ninegates
 import Blueprint.EnumFree
+import Blueprint.MeldAI
 
 open Verso.Genre Verso.Genre.Manual Informal
 
