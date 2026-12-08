@@ -51,6 +51,7 @@ blueprint_attach "prp-canonical-meld-placement" (lean := [
   Ninegates.scanSeq_closed_form,
   Ninegates.scanSeq_penultimate,
   Ninegates.scanSeq_last,
+  Ninegates.MeldPlacement.Canonical.eq_scanPlacement,
   Ninegates.virtuallyMeldable_iff_scan,
   Ninegates.VirtuallyMeldable.existsUnique_canonical,
   Ninegates.virtuallyMeldable_iff_classSize,

@@ -28,10 +28,12 @@ namespace MeldPlacement
 @[expose] public def moveRight (p : MeldPlacement n) (i j : Rank n) : MeldPlacement n :=
   { p with seq := p.seq + moveSequences i j }.normalize
 
+/-- Normalizing the sequence change produces a canonical placement. -/
 public theorem moveRight_canonical (p : MeldPlacement n) (i j : Rank n) :
     (p.moveRight i j).Canonical :=
   normalize_canonical _
 
+/-- The updated placement represents the hand after moving the tile. -/
 public theorem hand_moveRight (p : MeldPlacement n) {i j : Rank n}
     (hij : i ≤ j) (hm : i.residue = j.residue) :
     (p.moveRight i j).hand = move p.hand i j := by
@@ -40,6 +42,19 @@ public theorem hand_moveRight (p : MeldPlacement n) {i j : Rank n}
   simp only [hand, move, Pi.add_apply, Pi.sub_apply, sequenceHand_add,
     sequenceHand_moveSequences hij hm]
   omega
+
+/-- At the start of a rightward move, subtract one sequence at the source and add one at the
+next rank, reducing both coefficients modulo three. This describes the entire sequence change
+for a move of exactly three ranks. -/
+public theorem moveRight_seq_begin (p : MeldPlacement n) {i j : Rank n} (k : SeqStart n)
+    (hij : i.number < j.number) (hm : i.residue = j.residue)
+    (hk : k.val + 1 ≤ i.number + 2 ∨ j.number = i.number + 3) :
+    (p.moveRight i j).seq k = (p.seq k +
+      ((if k.val + 1 = i.number + 1 then 1 else 0) -
+        (if k.val + 1 = i.number then 1 else 0))) % 3 := by
+  have hchange := seqAt_moveSequences_begin hij hm hk
+  rw [seqAt_start] at hchange
+  simp only [moveRight, normalize_seq, Pi.add_apply, hchange]
 
 /-- For a canonical placement, nonnegative triplet coefficients suffice for meldability. -/
 public theorem Canonical.meldable_iff {p : MeldPlacement n} (hp : p.Canonical) :
@@ -92,7 +107,9 @@ private theorem sum_rank_indicators {a : ℕ} (ha : 0 < a) (k : ℕ) (b : Prop)
     split <;> split <;> split <;> split <;> omega
   · simp [hb]
 
-private theorem moveRight_trip_begin {p : MeldPlacement n} (hp : p.Canonical)
+/-- Triplets near the source change when the sequence coefficients cross a multiple of three.
+This formula determines every triplet coefficient for a move of exactly three ranks. -/
+public theorem moveRight_trip_begin {p : MeldPlacement n} (hp : p.Canonical)
     {i j k : Rank n} (hij : i.number < j.number) (hm : i.residue = j.residue)
     (hk : k.number ≤ i.number + 2 ∨ j.number = i.number + 3) :
     (p.moveRight i j).trip k = p.trip k +
@@ -232,7 +249,8 @@ public theorem Meldable.sub_triplet_iff {c : Hand n} (h : Meldable c) (i : Rank 
       exact sub_nonneg.mpr hi
     · omega
 
-private theorem move_three_right_of_move {c : Hand n} {i j k : Rank n}
+/-- A successful rightward move allows the first three-rank step. -/
+public theorem move_three_right_of_move {c : Hand n} {i j k : Rank n}
     (hc : Meldable c) (hij : i.number < j.number) (hm : i.residue = j.residue)
     (hk : k.number = i.number + 3) (h : Meldable (move c i j)) :
     Meldable (move c i k) := by
@@ -241,7 +259,8 @@ private theorem move_three_right_of_move {c : Hand n} {i j k : Rank n}
   have hcan := scanPlacement_canonical c
   exact (meldable_move_three_right_iff hcan hp hk).mpr (canMoveThreeRight_of_move hcan hij hm h)
 
-private theorem meldable_move_intermediate_right {c : Hand n} {i k j : Rank n}
+/-- A rightward move to an intermediate rank of the same residue preserves meldability. -/
+public theorem meldable_move_intermediate_right {c : Hand n} {i k j : Rank n}
     (hc : Meldable c) (hleft : i.number ≤ k.number) (hright : k.number ≤ j.number)
     (hik : i.residue = k.residue) (hij : i.residue = j.residue)
     (hj : Meldable (move c i j)) : Meldable (move c i k) := by

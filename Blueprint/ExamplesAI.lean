@@ -9,13 +9,15 @@ import PandocVerso
 import Ninegates.Classification.Examples
 
 blueprint_attach "lem-standard-mahjong-minimal-counts"
-  (lean := [Ninegates.FullSidedWait.minimal_n_plus_one,
-    Ninegates.card_minimalFullSidedWait_of_le, Ninegates.card_minimalFullSidedWait_n_plus_one,
+  (lean := [Ninegates.not_minimalFullSidedWait_of_le, Ninegates.isEmpty_minimalFullSidedWait_of_le,
+    Ninegates.FullSidedWait.minimal_n_plus_one, Ninegates.card_minimalFullSidedWait_n_plus_one,
     Ninegates.card_minimalFullSidedWait_order_one])
 
 open Verso.Genre Verso.Genre.Manual Informal
 
 #doc (Manual) "Minimal waits in standard Mahjong" =>
+
+The following lemma formalizes {ref "exm-standard-mahjong" (domain := pandocAnchor)}[Example 39].
 
 :::lemma_ "lem-standard-mahjong-minimal-counts"
 For $`n\ge 1`, there are no minimal full-sided $`(n,m)`-waits when $`m\le n`.

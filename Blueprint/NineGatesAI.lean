@@ -19,7 +19,8 @@ open Verso.Genre Verso.Genre.Manual Informal
 For every positive order $`n`, the Nine Gates hand has fixed class $`2`. Its
 {bpref "def-draw-pair-relation"}[draw-pair relation] consists of draws of class
 $`0` pairing at rank $`1`, draws of class $`1` pairing at rank $`3n`, and
-draws of class $`2` pairing at their own rank, as in Example 18.
+draws of class $`2` pairing at their own rank, as in
+{ref "exm-draw-pair-nine-gates" (domain := pandocAnchor)}[Example 18].
 :::
 
 :::proof "lem-nine-gates-draw-pair"

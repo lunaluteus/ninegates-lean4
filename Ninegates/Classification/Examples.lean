@@ -21,10 +21,19 @@ namespace Ninegates
 variable {n m : ℕ}
 
 /-- Below the standard meld count there are no minimal full-sided waits. -/
+public theorem not_minimalFullSidedWait_of_le {c : Hand n} (hn : 0 < n) (hm : m ≤ n) :
+    ¬ MinimalFullSidedWait c m :=
+  fun h ↦ not_fullSidedWait_of_le hn hm h.wait
+
+/-- The type of minimal full-sided waits below the standard meld count is empty. -/
+public theorem isEmpty_minimalFullSidedWait_of_le (hn : 0 < n) (hm : m ≤ n) :
+    IsEmpty {c : Hand n // MinimalFullSidedWait c m} :=
+  ⟨fun h ↦ not_minimalFullSidedWait_of_le hn hm h.property⟩
+
+/-- Below the standard meld count the number of minimal full-sided waits is zero. -/
 public theorem card_minimalFullSidedWait_of_le (hn : 0 < n) (hm : m ≤ n) :
     Nat.card {c : Hand n // MinimalFullSidedWait c m} = 0 := by
-  let _ : IsEmpty {c : Hand n // MinimalFullSidedWait c m} :=
-    ⟨fun h ↦ not_fullSidedWait_of_le hn hm h.property.wait⟩
+  let _ := isEmpty_minimalFullSidedWait_of_le hn hm
   exact Nat.card_of_isEmpty
 
 private theorem card_minimal_eq_card_full (hn : 0 < n) :

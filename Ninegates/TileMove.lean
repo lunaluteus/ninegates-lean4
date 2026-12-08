@@ -142,13 +142,15 @@ public theorem moveSequences_apply (i j : Rank n) (k : SeqStart n) :
       (if shiftedStart i.number j.number (k.val + 1) then 1 else 0) := by
   rfl
 
-private theorem move_eq_sequenceHand_add (σ : SeqStart n → ℤ) {i j : Rank n}
+/-- Moving right adds the signed sequence change to the original placement. -/
+public theorem move_eq_sequenceHand_add (σ : SeqStart n → ℤ) {i j : Rank n}
     (hij : i ≤ j) (hm : i.residue = j.residue) :
     move (sequenceHand σ) i j = sequenceHand (σ + moveSequences i j) := by
   rw [sequenceHand_add, sequenceHand_moveSequences hij hm, move]
   abel
 
-private theorem move_eq_sequenceHand_sub (σ : SeqStart n → ℤ) {i j : Rank n}
+/-- Moving left subtracts the signed sequence change for the reverse move. -/
+public theorem move_eq_sequenceHand_sub (σ : SeqStart n → ℤ) {i j : Rank n}
     (hji : j ≤ i) (hm : i.residue = j.residue) :
     move (sequenceHand σ) i j = sequenceHand (σ - moveSequences j i) := by
   rw [sequenceHand_sub, sequenceHand_moveSequences hji hm.symm, move]
