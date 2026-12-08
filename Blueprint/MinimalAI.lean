@@ -17,7 +17,7 @@ blueprint_attach "prp-M-m-bounds" (lean := Ninegates.exists_maximal_minimal_meld
 
 open Verso.Genre Verso.Genre.Manual Informal
 
-#doc (Manual) "The lower bound for minimal waits" =>
+#doc (Manual) "The lower bound for minimal waits (AI)" =>
 
 The following construction gives the lower bound in {bpref "prp-M-m-bounds"}[the meld-count bounds].
 

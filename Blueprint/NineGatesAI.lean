@@ -13,7 +13,7 @@ blueprint_attach "lem-nine-gates-draw-pair"
 
 open Verso.Genre Verso.Genre.Manual Informal
 
-#doc (Manual) "Draw-pair relation of Nine Gates" =>
+#doc (Manual) "Draw-pair relation of Nine Gates (AI)" =>
 
 :::lemma_ "lem-nine-gates-draw-pair"
 For every positive order $`n`, the Nine Gates hand has fixed class $`2`. Its

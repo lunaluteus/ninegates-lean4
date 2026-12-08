@@ -15,7 +15,7 @@ blueprint_attach "lem-standard-mahjong-minimal-counts"
 
 open Verso.Genre Verso.Genre.Manual Informal
 
-#doc (Manual) "Minimal waits in standard Mahjong" =>
+#doc (Manual) "Minimal waits in standard Mahjong (AI)" =>
 
 The following lemma formalizes {ref "exm-standard-mahjong" (domain := pandocAnchor)}[Example 39].
 
