@@ -231,6 +231,47 @@ public theorem hand_nonneg {p : MeldPlacement n} (h : p.Nonneg) : 0 ≤ p.hand :
       simp [Hand.classSize, hand, Finset.sum_add_distrib, Finset.mul_sum]
     _ = _ := by simp
 
+/-- The number of sequences is bounded by the size of every residue class. -/
+public theorem sum_seq_le_classSize {p : MeldPlacement n}
+    (hp : p.Nonneg) (r : Fin 3) : (∑ i, p.seq i) ≤ p.hand.classSize r := by
+  have ht : 0 ≤ ∑ i ∈ Finset.univ.filter (fun i : Rank n ↦ i.residue = r), p.trip i :=
+    Finset.sum_nonneg fun i _ ↦ hp.2 i
+  rw [p.classSize_hand]
+  omega
+
+/-- A larger class than the number of sequences must contain a triplet. -/
+public theorem exists_triplet_of_lt_classSize {p : MeldPlacement n}
+    {r : Fin 3} (hr : (∑ i, p.seq i) < p.hand.classSize r) :
+    ∃ i, i.residue = r ∧ 0 < p.trip i := by
+  by_contra hn
+  have hsum : (∑ i ∈ Finset.univ.filter (fun i : Rank n ↦ i.residue = r), p.trip i) ≤ 0 :=
+    Finset.sum_nonpos fun i hi ↦ le_of_not_gt fun ht ↦ hn ⟨i, (Finset.mem_filter.mp hi).2, ht⟩
+  rw [p.classSize_hand] at hr
+  omega
+
+/-- A represented triplet contributes at least three tiles at its rank. -/
+public theorem three_le_of_trip {p : MeldPlacement n} {i : Rank n}
+    (hp : p.Nonneg) (hi : 0 < p.trip i) : 3 ≤ p.hand i := by
+  have hs := sequenceHand_nonneg hp.1 i
+  simp [MeldPlacement.hand] at *
+  omega
+
+/-- A rank with fewer than three tiles has no triplet in a nonnegative placement. -/
+public theorem trip_eq_zero_of_hand_lt {P : MeldPlacement n} (h : P.Nonneg)
+    {i : Rank n} (hi : P.hand i < 3) : P.trip i = 0 := by
+  have ht : 0 ≤ P.trip i := h.2 i
+  by_contra hpos
+  exact (not_le_of_gt hi) (P.three_le_of_trip h (by omega))
+
+/-- Without triplets in a class, its size equals the number of sequences. -/
+public theorem sum_seq_eq_classSize_of_no_trip {P : MeldPlacement n}
+    {r : Fin 3} (h : ∀ i, i.residue = r → P.trip i = 0) :
+    ∑ i, P.seq i = P.hand.classSize r := by
+  rw [P.classSize_hand]
+  have hs : (∑ i ∈ Finset.univ.filter (fun i : Rank n ↦ i.residue = r), P.trip i) = 0 :=
+    Finset.sum_eq_zero fun i hi ↦ h i (Finset.mem_filter.mp hi).2
+  simp [hs]
+
 /-- Remove one triplet from a placement. -/
 @[expose] public def subTriplet (p : MeldPlacement n) (i : Rank n) : MeldPlacement n :=
   ⟨p.seq, p.trip - Hand.tile i⟩
@@ -300,6 +341,13 @@ public theorem SequentiallyMeldable.meldable {c : Hand n} :
   ext i
   simp [MeldPlacement.hand]
 
+/-- Adding sequentially meldable hands preserves sequential meldability. -/
+public theorem SequentiallyMeldable.add {a b : Hand n} (ha : SequentiallyMeldable a)
+    (hb : SequentiallyMeldable b) : SequentiallyMeldable (a + b) := by
+  obtain ⟨σ, hσ, rfl⟩ := ha
+  obtain ⟨τ, hτ, rfl⟩ := hb
+  exact ⟨σ + τ, fun i => add_nonneg (hσ i) (hτ i), sequenceHand_add σ τ⟩
+
 public theorem Meldable.nonneg {c : Hand n} :
     Meldable c → 0 ≤ c := by
   rintro ⟨p, hp, rfl⟩
@@ -317,6 +365,52 @@ public theorem Meldable.triplet (i : Rank n) : Meldable (Hand.triplet i) := by
 public theorem MeldPlacement.meldable_subTriplet {p : MeldPlacement n} (hp : p.Nonneg)
     {i : Rank n} (hi : 0 < p.trip i) : Meldable (p.hand - Hand.triplet i) :=
   ⟨p.subTriplet i, p.nonneg_subTriplet hp hi, p.hand_subTriplet i⟩
+
+private theorem sequenceHand_single (s : SeqStart n) :
+    sequenceHand (fun j ↦ if j = s then 1 else 0) = sequence s := by
+  classical
+  simp [sequenceHand, ite_smul, Finset.sum_ite_eq']
+
+/-- Removing a sequence present in a nonnegative placement leaves a meldable hand. -/
+public theorem MeldPlacement.meldable_subSequence {p : MeldPlacement n} (hp : p.Nonneg)
+    {s : SeqStart n} (hs : 0 < p.seq s) : Meldable (p.hand - sequence s) := by
+  let δ : SeqStart n → ℤ := fun j ↦ if j = s then 1 else 0
+  refine ⟨⟨p.seq - δ, p.trip⟩, ⟨fun j ↦ ?_, hp.2⟩, ?_⟩
+  · have hj := hp.1 j
+    by_cases h : j = s
+    · subst j
+      simp [δ]
+      omega
+    · simpa [δ, h] using hj
+  · funext i
+    simp only [MeldPlacement.hand, sequenceHand_sub, sequenceHand_single, δ, Pi.sub_apply]
+    omega
+
+/-- A single sequence is meldable. -/
+public theorem meldable_sequence (s : SeqStart n) : Meldable (sequence s) := by
+  refine SequentiallyMeldable.meldable ⟨fun j ↦ if j = s then 1 else 0, ?_,
+    sequenceHand_single s⟩
+  intro j
+  by_cases h : j = s <;> simp [h]
+
+/-- A nonzero meldable hand admits removal of a triplet or a sequence. -/
+public theorem Meldable.exists_removable_meld {d : Hand n} (hd : Meldable d) (hne : d ≠ 0) :
+    (∃ i, Meldable (d - Hand.triplet i)) ∨ ∃ s, Meldable (d - sequence s) := by
+  obtain ⟨p, hp, rfl⟩ := hd
+  by_cases ht : ∃ i, 0 < p.trip i
+  · obtain ⟨i, hi⟩ := ht
+    exact Or.inl ⟨i, p.meldable_subTriplet hp hi⟩
+  by_cases hs : ∃ s, 0 < p.seq s
+  · obtain ⟨s, hs⟩ := hs
+    exact Or.inr ⟨s, p.meldable_subSequence hp hs⟩
+  exfalso
+  apply hne
+  have ht' : p.trip = 0 := funext fun i ↦
+    le_antisymm (le_of_not_gt fun hi ↦ ht ⟨i, hi⟩) (hp.2 i)
+  have hs' : p.seq = 0 := funext fun i ↦
+    le_antisymm (le_of_not_gt fun hi ↦ hs ⟨i, hi⟩) (hp.1 i)
+  funext i
+  simp [MeldPlacement.hand, ht', hs']
 
 public theorem Meldable.size_dvd {c : Hand n} (hc : Meldable c) : 3 ∣ c.size := by
   obtain ⟨p, _, rfl⟩ := hc

@@ -8,8 +8,6 @@ module
 public import Ninegates.Intervals
 public import Ninegates.Reverse
 public import Mathlib.Data.Fin.VecNotation
-import Mathlib.Order.Interval.Finset.Nat
-import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.SplitIfs
 import Mathlib.Tactic.Abel
@@ -23,64 +21,17 @@ intervals of single tiles and hand-specific pairs or triplets. Explicit tilings
 of intervals give winning decompositions for all three draw classes.
 -/
 
-open scoped BigOperators
 namespace Ninegates
 variable {n : ℕ}
 
-private theorem rankInterval_size {start length : ℕ} (hstart : 0 < start)
-    (hend : start + length ≤ 3 * n + 1) : (Hand.rankInterval n start length).size = length := by
-  unfold Hand.size Hand.rankInterval
-  rw [show (∑ i : Rank n, if start ≤ i.number ∧ i.number < start + length then (1 : ℤ) else 0) =
-      ∑ i : Rank n, (fun k : ℕ => if start ≤ k + 1 ∧ k + 1 < start + length
-        then (1 : ℤ) else 0) i.val by rfl]
-  rw [Fin.sum_univ_eq_sum_range (fun k : ℕ => if start ≤ k + 1 ∧ k + 1 < start + length
-    then (1 : ℤ) else 0), ← Finset.sum_filter]
-  have h : (Finset.range (3 * n)).filter (fun k => start ≤ k + 1 ∧ k + 1 < start + length) =
-      Finset.Ico (start - 1) (start + length - 1) := by
-    ext k
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]
-    omega
-  rw [h]
-  simp [show start + length - 1 - (start - 1) = length by omega]
-
-private theorem meldable_rankInterval {start length : ℕ} (hstart : 0 < start)
-    (hend : start + length ≤ 3 * n + 1) (hdiv : 3 ∣ length) :
-    Meldable (Hand.rankInterval n start length) :=
-  (sequentiallyMeldable_rankInterval hstart hend hdiv).meldable
-
 private theorem tile_eq_iff_number {i j : Rank n} :
     i = j ↔ i.number = j.number := Rank.number_injective.eq_iff.symm
-
-private theorem rankInterval_split_sub_tile {i : Rank n} {a b : ℕ}
-    (ha : a ≤ i.number) (hb : i.number < b) :
-    Hand.rankInterval n a (b - a) - Hand.tile i =
-      Hand.rankInterval n a (i.number - a) +
-        Hand.rankInterval n (i.number + 1) (b - (i.number + 1)) := by
-  funext j
-  simp only [Pi.sub_apply, Pi.add_apply, Hand.rankInterval_apply, Hand.tile_apply,
-    tile_eq_iff_number]
-  split_ifs <;> omega
-
-private theorem rankInterval_sub_tile_meldable {i : Rank n} {a b : ℕ} (ha₀ : 0 < a)
-    (ha : a ≤ i.number) (hb : i.number < b) (hb₁ : b ≤ 3 * n + 1)
-    (hl : 3 ∣ i.number - a) (hr : 3 ∣ b - (i.number + 1)) :
-    Meldable (Hand.rankInterval n a (b - a) - Hand.tile i) := by
-  rw [rankInterval_split_sub_tile ha hb]
-  exact (meldable_rankInterval ha₀ (by omega) hl).add
-    (meldable_rankInterval (by omega) (by omega) hr)
-
-private theorem SequentiallyMeldable.add {a b : Hand n} (ha : SequentiallyMeldable a)
-    (hb : SequentiallyMeldable b) : SequentiallyMeldable (a + b) := by
-  obtain ⟨σ, hσ, rfl⟩ := ha
-  obtain ⟨τ, hτ, rfl⟩ := hb
-  exact ⟨σ + τ, fun i => add_nonneg (hσ i) (hτ i), sequenceHand_add σ τ⟩
 
 /-- Add one tile in class 1 and one in class 0 to the interior interval.
 When the added tiles are ordered, the result splits into three tiled intervals.
 Neighboring tiles in the opposite order give two overlapping sequences. -/
 public theorem sequentiallyMeldable_interior_add_tiles {p q : Rank n}
-    (hp : p.number % 3 = 1) (hq : q.number % 3 = 0)
-    (hn : 2 ≤ n) (horder : p.number ≤ q.number + 1) :
+    (hp : p.number % 3 = 1) (hq : q.number % 3 = 0) (horder : p.number ≤ q.number + 1) :
     SequentiallyMeldable (Hand.rankInterval n 2 (3 * n - 2) + Hand.tile p + Hand.tile q) := by
   have hpmin := p.number_pos
   have hqmin := q.number_pos
@@ -219,9 +170,11 @@ private theorem drawPair_of_sub_tile {h : Hand n} {i p q : Rank n}
   exact (hm.add (Meldable.triplet p)).add (Meldable.triplet q)
 
 /-- The four families with fixed class 2 are full-sided. -/
-public theorem fullSidedWait_classifyFamilyTwo (hn : 2 ≤ n) {p q : Rank n}
+public theorem fullSidedWait_classifyFamilyTwo {p q : Rank n}
     (hp : p.number = 1 ∨ p.number = 4) (hq : q.number = 3 * n - 3 ∨ q.number = 3 * n) :
     FullSidedWait (classifyFamilyTwo p q) (n + 1) := by
+  have hpmax := p.number_le
+  have hqmin := q.number_pos
   refine ⟨?_, ?_, ?_⟩
   · intro i
     simp only [classifyFamilyTwo, Pi.zero_apply, Pi.add_apply, Hand.rankInterval_apply,
@@ -241,7 +194,7 @@ public theorem fullSidedWait_classifyFamilyTwo (hn : 2 ≤ n) {p q : Rank n}
         (by omega) (by omega) (by omega)
     by_cases hi' : i.number % 3 = 1
     · refine ⟨q, ?_⟩
-      have h := sequentiallyMeldable_interior_add_tiles hi' hq₀ hn (by omega)
+      have h := sequentiallyMeldable_interior_add_tiles hi' hq₀ (by omega)
       have he : classifyFamilyTwo p q + Hand.tile i - Hand.pair q =
           (Hand.rankInterval n 2 (3 * n - 2) + Hand.tile i + Hand.tile q) +
             Hand.triplet p := by
@@ -251,7 +204,7 @@ public theorem fullSidedWait_classifyFamilyTwo (hn : 2 ≤ n) {p q : Rank n}
       exact h.meldable.add (Meldable.triplet p)
     · refine ⟨p, ?_⟩
       have h := sequentiallyMeldable_interior_add_tiles hp₁ (by omega : i.number % 3 = 0)
-        hn (by omega)
+        (by omega)
       have he : classifyFamilyTwo p q + Hand.tile i - Hand.pair p =
           (Hand.rankInterval n 2 (3 * n - 2) + Hand.tile p + Hand.tile i) +
             Hand.triplet q := by
@@ -260,7 +213,7 @@ public theorem fullSidedWait_classifyFamilyTwo (hn : 2 ≤ n) {p q : Rank n}
       rw [DrawPair, he]
       exact h.meldable.add (Meldable.triplet q)
 
-private theorem classOne_interval_move_left_end (hn : 2 ≤ n) {i p : Rank n}
+private theorem classOne_interval_move_left_end {i p : Rank n}
     (hp : p.number = 3) (hi : i.number % 3 = 0) :
     Meldable (Hand.rankInterval n 3 (3 * n - 3) - Hand.tile p + Hand.tile i) := by
   have hi₀ := i.number_pos
@@ -275,7 +228,7 @@ private theorem classOne_interval_move_left_end (hn : 2 ≤ n) {i p : Rank n}
   exact (meldable_rankInterval (by decide) (by omega) (by omega)).add
     (meldable_rankInterval hi₀ (by omega) (by omega))
 
-private theorem classOne_interval_move_right_end (hn : 2 ≤ n) {i q : Rank n}
+private theorem classOne_interval_move_right_end {i q : Rank n}
     (hq : q.number = 3 * n - 1) (hi : i.number % 3 = 2) :
     Meldable (Hand.rankInterval n 3 (3 * n - 3) - Hand.tile q + Hand.tile i) := by
   have hi₀ := i.number_pos
@@ -380,7 +333,7 @@ public theorem fullSidedWait_classifyFamilyOne (hn : 2 ≤ n) (b : Bool) :
         change _ + Hand.rankInterval n start 3 + _ + _ + _ - _ = _
         abel
       rw [DrawPair, he]
-      exact ((classOne_interval_move_left_end hn hp hi').add hs).add (Meldable.triplet p)
+      exact ((classOne_interval_move_left_end hp hi').add hs).add (Meldable.triplet p)
     · refine ⟨p, ?_⟩
       have he : classifyFamilyOne n hn b + Hand.tile i - Hand.pair p =
           (Hand.rankInterval n 3 (3 * n - 3) - Hand.tile q + Hand.tile i) +
@@ -389,27 +342,27 @@ public theorem fullSidedWait_classifyFamilyOne (hn : 2 ≤ n) (b : Bool) :
         change _ + Hand.rankInterval n start 3 + _ + _ + _ - _ = _
         abel
       rw [DrawPair, he]
-      exact ((classOne_interval_move_right_end hn hq (by omega)).add hs).add (Meldable.triplet q)
+      exact ((classOne_interval_move_right_end hq (by omega)).add hs).add (Meldable.triplet q)
 
 /-- Each of the eight families gives a full-sided `(n,n+1)`-wait. -/
 public theorem fullSidedWait_familyHand (hn : 2 ≤ n) (f : Family) :
     FullSidedWait (familyHand n hn f) (n + 1) := by
   cases f
   case a =>
-    exact fullSidedWait_classifyFamilyTwo hn (Or.inl rfl)
+    exact fullSidedWait_classifyFamilyTwo (Or.inl rfl)
       (Or.inr (by simp [Rank.number]; omega))
   case b =>
-    exact fullSidedWait_classifyFamilyTwo hn (Or.inl rfl)
+    exact fullSidedWait_classifyFamilyTwo (Or.inl rfl)
       (Or.inl (by simp [Rank.number]; omega))
   case bRev =>
-    exact fullSidedWait_classifyFamilyTwo hn (Or.inr rfl)
+    exact fullSidedWait_classifyFamilyTwo (Or.inr rfl)
       (Or.inr (by simp [Rank.number]; omega))
   case c => exact fullSidedWait_classifyFamilyOne hn false
   case cRev => exact (fullSidedWait_classifyFamilyOne hn false).reverse
   case d => exact fullSidedWait_classifyFamilyOne hn true
   case dRev => exact (fullSidedWait_classifyFamilyOne hn true).reverse
   case e =>
-    exact fullSidedWait_classifyFamilyTwo hn (Or.inr rfl)
+    exact fullSidedWait_classifyFamilyTwo (Or.inr rfl)
       (Or.inl (by simp [Rank.number]; omega))
 
 private def boundarySignature : Family → ℤ × ℤ × ℤ × ℤ
@@ -447,9 +400,11 @@ public theorem familyHand_injective (hn : 2 ≤ n) : Function.Injective (familyH
 /-- There are eight family labels. -/
 public theorem card_family : Fintype.card Family = 8 := by decide
 
-private theorem classifyFamilyTwo_le_three_iff (hn : 2 ≤ n) {p q : Rank n}
+private theorem classifyFamilyTwo_le_three_iff {p q : Rank n}
     (hp : p.number = 1 ∨ p.number = 4) (hq : q.number = 3 * n - 3 ∨ q.number = 3 * n) :
     (∀ i, classifyFamilyTwo p q i ≤ 3) ↔ p.number = 1 ∧ q.number = 3 * n := by
+  have hpmax := p.number_le
+  have hqmin := q.number_pos
   constructor
   · intro h
     have hₚ := h p
@@ -492,17 +447,17 @@ public theorem liveFullSidedWait_familyHand_iff (hn : 2 ≤ n) (f : Family) :
   simp only [fullSidedWait_familyHand hn f, true_and]
   cases f
   case a =>
-    rw [familyHand, classifyFamilyTwo_le_three_iff hn (Or.inl rfl)
+    rw [familyHand, classifyFamilyTwo_le_three_iff (Or.inl rfl)
       (Or.inr (by simp [Rank.number]; omega))]
     simp [Rank.number]
     omega
   case b =>
-    rw [familyHand, classifyFamilyTwo_le_three_iff hn (Or.inl rfl)
+    rw [familyHand, classifyFamilyTwo_le_three_iff (Or.inl rfl)
       (Or.inl (by simp [Rank.number]; omega))]
     simp [Rank.number]
     omega
   case bRev =>
-    rw [familyHand, classifyFamilyTwo_le_three_iff hn (Or.inr rfl)
+    rw [familyHand, classifyFamilyTwo_le_three_iff (Or.inr rfl)
       (Or.inr (by simp [Rank.number]; omega))]
     simp [Rank.number]
   case c => simpa only [familyHand, reduceCtorEq, iff_false] using
@@ -514,7 +469,7 @@ public theorem liveFullSidedWait_familyHand_iff (hn : 2 ≤ n) (f : Family) :
   case dRev => simpa only [familyHand, reduceCtorEq, iff_false] using
     classifyFamilyOne_reverse_not_all_le_three hn true
   case e =>
-    rw [familyHand, classifyFamilyTwo_le_three_iff hn (Or.inr rfl)
+    rw [familyHand, classifyFamilyTwo_le_three_iff (Or.inr rfl)
       (Or.inl (by simp [Rank.number]; omega))]
     simp [Rank.number]
 

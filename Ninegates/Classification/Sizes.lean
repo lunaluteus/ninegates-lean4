@@ -144,31 +144,6 @@ public theorem not_fullSidedWait_of_le (hn : 0 < n) (hm : m ≤ n) : ¬ FullSide
   simp [hx, hy] at hs hx' hy'
   omega
 
-/-- The number of sequences is bounded by the size of every residue class. -/
-public theorem MeldPlacement.sum_seq_le_classSize {p : MeldPlacement n}
-    (hp : p.Nonneg) (r : Fin 3) : (∑ i, p.seq i) ≤ p.hand.classSize r := by
-  have ht : 0 ≤ ∑ i ∈ Finset.univ.filter (fun i : Rank n ↦ i.residue = r), p.trip i :=
-    Finset.sum_nonneg fun i _ ↦ hp.2 i
-  rw [p.classSize_hand]
-  omega
-
-/-- A larger class than the number of sequences must contain a triplet. -/
-public theorem MeldPlacement.exists_triplet_of_lt_classSize {p : MeldPlacement n}
-    {r : Fin 3} (hr : (∑ i, p.seq i) < p.hand.classSize r) :
-    ∃ i, i.residue = r ∧ 0 < p.trip i := by
-  by_contra! hn
-  have hsum : (∑ i ∈ Finset.univ.filter (fun i : Rank n ↦ i.residue = r), p.trip i) ≤ 0 :=
-    Finset.sum_nonpos fun i hi ↦ hn i (Finset.mem_filter.mp hi).2
-  rw [p.classSize_hand] at hr
-  omega
-
-/-- A represented triplet contributes at least three tiles at its rank. -/
-public theorem MeldPlacement.three_le_of_trip {p : MeldPlacement n} {i : Rank n}
-    (hp : p.Nonneg) (hi : 0 < p.trip i) : 3 ≤ p.hand i := by
-  have hs := sequenceHand_nonneg hp.1 i
-  simp [MeldPlacement.hand] at *
-  omega
-
 /-- The congruence conditions leave two possible class-size distributions at meld count (n+1). -/
 public theorem FullSidedWait.classSizes_two_cases (h : FullSidedWait c (n + 1)) (hn : 0 < n)
     {x y : Fin 3} (hx : x ≠ c.fixedClass) (hy : y ≠ c.fixedClass) (hxy : x ≠ y) :
@@ -180,8 +155,8 @@ public theorem FullSidedWait.classSizes_two_cases (h : FullSidedWait c (n + 1)) 
   have hs := h.classSize_lower_bound hn c.fixedClass
   have hx' := h.classSize_lower_bound hn x
   have hy' := h.classSize_lower_bound hn y
-  have hxc := h.classSize_modEq hn hx
-  have hyc := h.classSize_modEq hn hy
+  have hxc := h.classSize_modEq hx
+  have hyc := h.classSize_modEq hy
   simp [hx, hy] at hs hx' hy'
   omega
 

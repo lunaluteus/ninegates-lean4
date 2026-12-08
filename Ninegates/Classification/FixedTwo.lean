@@ -86,7 +86,7 @@ private theorem first_required_not_fixedTwo_last (hn : 2 ≤ n) (P Q : ℕ) :
   simp only at hk
   split at hk <;> split at hk <;> omega
 
-private theorem interior_two_tiles_move (hn : 2 ≤ n) {p q : Rank n}
+private theorem interior_two_tiles_move {p q : Rank n}
     (hp : p.number % 3 = 1) (hq : q.number % 3 = 0)
     (hpl : p.number ≤ 4) (hql : 3 * n - 3 ≤ q.number) :
     let d := Hand.rankInterval n 2 (3 * n - 2) + Hand.tile p + Hand.tile q
@@ -95,7 +95,7 @@ private theorem interior_two_tiles_move (hn : 2 ≤ n) {p q : Rank n}
       (∀ i : Rank n, i.residue = q.residue → SequentiallyMeldable (move d q i)) := by
   dsimp only
   have hqn := q.number_pos
-  refine ⟨sequentiallyMeldable_interior_add_tiles hp hq hn (by omega), ?_, ?_⟩
+  refine ⟨sequentiallyMeldable_interior_add_tiles hp hq (by omega), ?_, ?_⟩
   · intro i hi
     have him := congrArg Fin.val hi
     simp only [Rank.residue] at him
@@ -105,13 +105,13 @@ private theorem interior_two_tiles_move (hn : 2 ≤ n) {p q : Rank n}
       unfold move
       abel
     rw [hre]
-    exact sequentiallyMeldable_interior_add_tiles (him.trans hp) hq hn (by omega)
+    exact sequentiallyMeldable_interior_add_tiles (him.trans hp) hq (by omega)
   · intro i hi
     have him := congrArg Fin.val hi
     simp only [Rank.residue] at him
     have hil := i.number_pos
     simp only [move, add_sub_cancel_right]
-    exact sequentiallyMeldable_interior_add_tiles hp (him.trans hq) hn (by omega)
+    exact sequentiallyMeldable_interior_add_tiles hp (him.trans hq) (by omega)
 
 /-- A full-sided wait with fixed class 2 has a classified family representative. -/
 public theorem fullSidedWait_fixedTwo (hn : 2 ≤ n) (h : FullSidedWait c (n + 1))
@@ -142,14 +142,14 @@ public theorem fullSidedWait_fixedTwo (hn : 2 ≤ n) (h : FullSidedWait c (n + 1
   obtain ⟨hPl, hQl⟩ := fixedTwo_pair_bounds hn hP hQ hσ hnσ hA hB
   have hposs : p.number = 1 ∨ p.number = 4 := by omega
   have hqoss : q.number = 3 * n - 3 ∨ q.number = 3 * n := by omega
-  obtain ⟨hD, hDP, hDQ⟩ := interior_two_tiles_move hn hpr hqr (by omega) (by omega)
+  obtain ⟨hD, hDP, hDQ⟩ := interior_two_tiles_move hpr hqr (by omega) (by omega)
   obtain ⟨τ, hτ, he⟩ := hD
   have he' : classifyFamilyTwo p q - Hand.pair p - Hand.pair q =
       Hand.rankInterval n 2 (3 * n - 2) + Hand.tile p + Hand.tile q := by
     simp only [classifyFamilyTwo, Hand.pair, Hand.triplet, two_nsmul, three_nsmul]
     abel
   have hτrem := he.trans he'.symm
-  have hsum := (fullSidedWait_classifyFamilyTwo hn hposs hqoss).size_eq
+  have hsum := (fullSidedWait_classifyFamilyTwo hposs hqoss).size_eq
   have hnτ : ∑ k, τ k = (n : ℤ) := by
     have hsize := congrArg Hand.size hτrem
     rw [Hand.size_sub, Hand.size_sub, Hand.size_pair, Hand.size_pair, hsum,

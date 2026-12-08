@@ -20,7 +20,7 @@ proof of the main theorem of *Beyond Nine Gates* (arXiv:2611.06944).
 
 namespace Ninegates
 
-variable {n a b u : ℕ}
+variable {n a u : ℕ}
 
 /-- The starts required for moving a tile from the rank numbered `a + 3 * u` anywhere in
 its class. Here `a` is the first rank in that class. -/
@@ -134,12 +134,9 @@ public theorem coeff_eq_indicator_of_required_card {σ : SeqStart n → ℤ} (h�
   have hδ : ∑ k, δ k = (S.card : ℤ) := by
     simp [δ]
   funext k
-  have hkle := hle k
-  by_contra hne
-  have hlt : δ k < σ k := lt_of_le_of_ne hkle (Ne.symm hne)
-  have hsum := Finset.sum_lt_sum (fun j _ => hle j) ⟨k, Finset.mem_univ k, hlt⟩
-  rw [hδ, hc] at hsum
-  exact (lt_irrefl _ hsum)
+  symm
+  exact (Finset.sum_eq_sum_iff_of_le (s := Finset.univ) (fun j _ ↦ hle j)).mp
+    (hδ.trans hc.symm) k (Finset.mem_univ k)
 
 public theorem rank_number_as_class_index {r : Rank n} {a : ℕ} (ha : 1 ≤ a) (hb : a ≤ 3)
     (hr : r.number % 3 = a % 3) : ∃ k < n, r.number = a + 3 * k := by

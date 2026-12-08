@@ -7,7 +7,6 @@ module
 
 public import Ninegates.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Tactic.FinCases
 
 /-!
 # Interior and boundary ranks

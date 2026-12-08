@@ -6,8 +6,6 @@ Authors: Luna Luteus
 module
 
 public import Ninegates.TileMove
-public import Ninegates.Reverse
-import Mathlib.Tactic.Abel
 
 /-!
 # Tile movement in canonical meld placements
@@ -55,16 +53,6 @@ public theorem moveRight_seq_begin (p : MeldPlacement n) {i j : Rank n} (k : Seq
   have hchange := seqAt_moveSequences_begin hij hm hk
   rw [seqAt_start] at hchange
   simp only [moveRight, normalize_seq, Pi.add_apply, hchange]
-
-/-- For a canonical placement, nonnegative triplet coefficients suffice for meldability. -/
-public theorem Canonical.meldable_iff {p : MeldPlacement n} (hp : p.Canonical) :
-    Meldable p.hand ↔ 0 ≤ p.trip := by
-  constructor
-  · intro h
-    have ht := ((meldable_iff_scan _).mp h).2
-    rw [hp.eq_scanPlacement]
-    exact ht
-  · exact fun ht => ⟨p, ⟨fun i => (hp i).1, ht⟩, rfl⟩
 
 end MeldPlacement
 
@@ -162,17 +150,11 @@ public theorem canMoveThreeRight_of_move {p : MeldPlacement n} (hp : p.Canonical
         show ¬ i.number + 1 ≤ i.number by omega, false_and, ite_false, ite_true] at ht
       omega
 
-private theorem residue_eq_of_add_three {i j : Rank n} (h : j.number = i.number + 3) :
-    i.residue = j.residue := by
-  apply Fin.ext
-  simp only [Rank.residue, h]
-  omega
-
 /-- The four conditions are necessary and sufficient for a three-rank move. -/
 public theorem meldable_move_three_right_iff {p : MeldPlacement n} (hp : p.Canonical)
     (hn : p.Nonneg) {i j : Rank n} (hij : j.number = i.number + 3) :
     Meldable (move p.hand i j) ↔ CanMoveThreeRight p i.number := by
-  have hm := residue_eq_of_add_three hij
+  have hm := Rank.residue_eq_of_add_three hij
   have hlt : i.number < j.number := by omega
   refine ⟨canMoveThreeRight_of_move hp hlt hm, fun h => ?_⟩
   have he := p.hand_moveRight (i := i) (j := j) (by
@@ -200,7 +182,7 @@ triplet at its source. -/
 public theorem move_three_right_preserves_triplets {p : MeldPlacement n} (hp : p.Canonical)
     {i j : Rank n} (hij : j.number = i.number + 3) (ht : p.trip i = 0)
     (h : Meldable (move p.hand i j)) : p.trip ≤ (p.moveRight i j).trip := by
-  have hm := residue_eq_of_add_three hij
+  have hm := Rank.residue_eq_of_add_three hij
   have hlt : i.number < j.number := by omega
   have hcases := canMoveThreeRight_of_move hp hlt hm h
   have ha : 1 ≤ seqAt p.seq i.number := by
@@ -217,37 +199,6 @@ public theorem move_three_right_preserves_triplets {p : MeldPlacement n} (hp : p
   have ha' : seqAt p.seq i.number ≠ 0 := by omega
   simp only [ha', and_false, ite_false, sub_zero]
   split <;> omega
-
-/-- The greedy placement of a meldable hand is a nonnegative witness. -/
-public theorem Meldable.scanPlacement_spec {c : Hand n} (h : Meldable c) :
-    (scanPlacement c).Nonneg ∧ (scanPlacement c).hand = c := by
-  have hc := (meldable_iff_scan c).mp h
-  exact ⟨⟨fun i => (scanPlacement_canonical c i).1, hc.2⟩, scanPlacement_hand c hc.1⟩
-
-/-- A triplet can be removed from a meldable hand exactly when it occurs in the greedy
-placement. -/
-public theorem Meldable.sub_triplet_iff {c : Hand n} (h : Meldable c) (i : Rank n) :
-    Meldable (c - Hand.triplet i) ↔ 1 ≤ scanTrip c i := by
-  let p := scanPlacement c
-  obtain ⟨hp, he⟩ := h.scanPlacement_spec
-  have hc : (p.subTriplet i).Canonical := scanPlacement_canonical c
-  have he' : c - Hand.triplet i = (p.subTriplet i).hand := by
-    rw [MeldPlacement.hand_subTriplet, he]
-  rw [he', hc.meldable_iff]
-  constructor
-  · intro ht
-    have hi := ht i
-    simp only [MeldPlacement.subTriplet, Pi.sub_apply, Hand.tile_apply, ite_true,
-      Pi.zero_apply] at hi
-    exact le_of_sub_nonneg hi
-  · intro hi k
-    have ht : 0 ≤ p.trip k := hp.2 k
-    simp only [MeldPlacement.subTriplet, Pi.zero_apply, Pi.sub_apply, Hand.tile_apply]
-    split
-    · rename_i hk
-      subst k
-      exact sub_nonneg.mpr hi
-    · omega
 
 /-- A successful rightward move allows the first three-rank step. -/
 public theorem move_three_right_of_move {c : Hand n} {i j k : Rank n}
@@ -278,7 +229,7 @@ public theorem meldable_move_intermediate_right {c : Hand n} {i k j : Rank n}
       have hstep : i.number + 3 ≤ k.number := by omega
       let s : Rank n := ⟨i.number + 2, by omega⟩
       have hs : s.number = i.number + 3 := by simp [s, Rank.number, Nat.add_assoc]
-      have hsm := residue_eq_of_add_three hs
+      have hsm := Rank.residue_eq_of_add_three hs
       have hnext := move_three_right_of_move hc (by omega) hij hs hj
       have hnextj : Meldable (move (move c i s) s j) := by
         rwa [move_move]
@@ -308,7 +259,7 @@ public theorem scanTrip_move_three_right_ge {c : Hand n} {i j : Rank n}
   have hm := (scanPlacement c).moveRight_canonical i j
   have hhand := (scanPlacement c).hand_moveRight (i := i) (j := j) (by
     simp only [Rank.number] at hij
-    exact Fin.le_iff_val_le_val.mpr (by omega)) (residue_eq_of_add_three hij)
+    exact Fin.le_iff_val_le_val.mpr (by omega)) (Rank.residue_eq_of_add_three hij)
   rw [hm.eq_scanPlacement, hhand, he] at hi
   exact hi h
 

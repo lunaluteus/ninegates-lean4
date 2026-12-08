@@ -9,7 +9,6 @@ public import Ninegates.Classification.Families
 public import Ninegates.Classification.RequiredStarts
 public import Ninegates.Classification.Structure
 import Mathlib.Tactic.Abel
-import Mathlib.Tactic.SplitIfs
 
 /-!
 # Classification with fixed class 1

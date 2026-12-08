@@ -129,7 +129,7 @@ public theorem FullSidedWait.orderOne_reduction {c : Hand 1} {m : ℕ} (h : Full
       c p % 3 = (c i + 1) % 3 := by
     have hix : i.residue ≠ c.fixedClass :=
       fun he ↦ hi (residue_injective_order_one (he.trans hp.symm))
-    have hmod := h.classSize_modEq (by decide : 0 < 1) hix
+    have hmod := h.classSize_modEq hix
     rw [← hp, classSize_eq_at_rank, classSize_eq_at_rank] at hmod
     exact hmod.symm
   by_cases hz : c p % 3 = 0
@@ -194,16 +194,9 @@ public theorem fullSidedWait_order_one_iff {c : Hand 1} :
   constructor
   · intro h
     obtain ⟨p, b, hm⟩ := h.orderOne_reduction
-    have hz : (c - orderOneWait p b).size = 0 := by
-      simp [h.size_eq, orderOneWait_size]
-    have he : c - orderOneWait p b = 0 := by
-      funext i
-      have hi := hm.nonneg i
-      have hle : (c - orderOneWait p b) i ≤ (c - orderOneWait p b).size :=
-        Finset.single_le_sum (fun j _ ↦ hm.nonneg j) (Finset.mem_univ i)
-      rw [hz] at hle
-      exact le_antisymm hle hi
-    exact ⟨p, b, sub_eq_zero.mp he⟩
+    have hle : orderOneWait p b ≤ c := fun i ↦ sub_nonneg.mp (hm.nonneg i)
+    refine ⟨p, b, (Hand.eq_of_le_of_size_eq hle ?_).symm⟩
+    simp [h.size_eq, orderOneWait_size]
   · rintro ⟨p, b, rfl⟩
     exact fullSidedWait_orderOneWait p b
 

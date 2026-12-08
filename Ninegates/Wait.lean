@@ -6,6 +6,7 @@ Authors: Luna Luteus
 module
 
 public import Ninegates.Meld
+import Mathlib.Tactic.Abel
 
 /-!
 # Full-sided waits
@@ -23,6 +24,13 @@ variable {n m : ℕ} {c : Hand n} {i j : Rank n}
 @[expose] public def DrawPair (c : Hand n) (i j : Rank n) : Prop :=
   Meldable (c + Hand.tile i - Hand.pair j)
 
+/-- Adding a meldable hand preserves a winning draw and pair. -/
+public theorem DrawPair.add_meldable {c d : Hand n} {i j : Rank n}
+    (h : DrawPair c i j) (hd : Meldable d) : DrawPair (c + d) i j := by
+  unfold DrawPair at h ⊢
+  convert h.add hd using 1
+  abel
+
 /-- A nonnegative hand of size `3 * m + 1` that wins on every draw. -/
 public structure FullSidedWait (c : Hand n) (m : ℕ) : Prop where
   /-- Each rank has nonnegative multiplicity. -/
@@ -31,6 +39,18 @@ public structure FullSidedWait (c : Hand n) (m : ℕ) : Prop where
   size_eq : c.size = 3 * (m : ℤ) + 1
   /-- Every draw admits a winning pair. -/
   draw : ∀ i, ∃ j, DrawPair c i j
+
+/-- The size fixes the meld count when every rank has a winning draw. -/
+public theorem exists_fullSidedWait_of_draws (hn : 0 < n) (hc : 0 ≤ c)
+    (h : ∀ i, ∃ j, DrawPair c i j) : ∃ m, FullSidedWait c m := by
+  let i : Rank n := ⟨0, by omega⟩
+  obtain ⟨j, hj⟩ := h i
+  have hd : Meldable (c + Hand.tile i - Hand.pair j) := hj
+  have hnonneg := hd.size_nonneg
+  obtain ⟨k, hk⟩ := hd.size_dvd
+  simp only [Hand.size_add, Hand.size_sub, Hand.size_tile, Hand.size_pair] at hnonneg hk
+  refine ⟨k.toNat, hc, ?_, h⟩
+  omega
 
 /-- A full-sided wait is live when every completed hand respects the four-copy bound. -/
 @[expose] public def LiveFullSidedWait (c : Hand n) (m : ℕ) : Prop :=

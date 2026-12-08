@@ -71,9 +71,10 @@ public theorem fixedClass_reverse (c : Hand n) (hsize : c.size % 3 = 1) :
   omega
 
 /-- An interchanging class contains one fewer tile modulo three than the fixed class. -/
-public theorem classSize_modEq (c : Hand n) (hn : 0 < n) (hsize : c.size % 3 = 1)
+public theorem classSize_modEq (c : Hand n) (hsize : c.size % 3 = 1)
     {r : Fin 3} (hr : r ≠ c.fixedClass) :
     (c.classSize r + 1) % 3 = c.classSize c.fixedClass % 3 := by
+  have hn := c.order_pos_of_size_ne_zero (by omega)
   obtain ⟨i, hi⟩ := Rank.residue_surjective hn c.fixedClass
   have hs := c.fixedClass_val
   have him : (i.number : ℤ) % 3 = c.rankSum % 3 := by
@@ -112,9 +113,9 @@ public theorem DrawPair.residue_eq (h : DrawPair c i j) :
   simp only [Hand.partnerClass, Rank.residue]
   omega
 
-public theorem FullSidedWait.classSize_modEq (h : FullSidedWait c m) (hn : 0 < n)
+public theorem FullSidedWait.classSize_modEq (h : FullSidedWait c m)
     {r : Fin 3} (hr : r ≠ c.fixedClass) :
     (c.classSize r + 1) % 3 = c.classSize c.fixedClass % 3 :=
-  c.classSize_modEq hn (by rw [h.size_eq]; omega) hr
+  c.classSize_modEq (by rw [h.size_eq]; omega) hr
 
 end Ninegates

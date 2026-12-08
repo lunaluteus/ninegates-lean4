@@ -34,10 +34,7 @@ public theorem FullSidedWait.add_meldable {d : Hand n} (h : FullSidedWait c m)
   · simp only [Hand.size_add, Int.natCast_add]
     omega
   · obtain ⟨j, hij⟩ := h.draw i
-    refine ⟨j, ?_⟩
-    unfold DrawPair at hij ⊢
-    convert hij.add hd using 1
-    abel
+    exact ⟨j, hij.add_meldable hd⟩
 
 /-- A minimal full-sided wait has no smaller full-sided wait obtained by
 removing a nonzero meldable hand. -/
@@ -47,48 +44,6 @@ public structure MinimalFullSidedWait (c : Hand n) (m : ℕ) : Prop where
   /-- Any meldable subtraction that preserves a full-sided wait is zero. -/
   minimal : ∀ ⦃d : Hand n⦄ ⦃m' : ℕ⦄,
     Meldable d → FullSidedWait (c - d) m' → d = 0
-
-private theorem sequenceHand_single (s : SeqStart n) :
-    sequenceHand (fun j ↦ if j = s then 1 else 0) = sequence s := by
-  classical
-  simp [sequenceHand, ite_smul, Finset.sum_ite_eq']
-
-private theorem MeldPlacement.meldable_subSequence {p : MeldPlacement n} (hp : p.Nonneg)
-    {s : SeqStart n} (hs : 0 < p.seq s) : Meldable (p.hand - sequence s) := by
-  let δ : SeqStart n → ℤ := fun j ↦ if j = s then 1 else 0
-  refine ⟨⟨p.seq - δ, p.trip⟩, ⟨fun j ↦ ?_, hp.2⟩, ?_⟩
-  · have hj := hp.1 j
-    by_cases h : j = s
-    · subst j
-      simp [δ]
-      omega
-    · simpa [δ, h] using hj
-  · funext i
-    simp only [MeldPlacement.hand, sequenceHand_sub, sequenceHand_single, δ, Pi.sub_apply]
-    omega
-
-private theorem meldable_sequence (s : SeqStart n) : Meldable (sequence s) := by
-  refine SequentiallyMeldable.meldable ⟨fun j ↦ if j = s then 1 else 0, ?_,
-    sequenceHand_single s⟩
-  intro j
-  by_cases h : j = s <;> simp [h]
-
-private theorem Meldable.exists_removable_meld {d : Hand n} (hd : Meldable d) (hne : d ≠ 0) :
-    (∃ i, Meldable (d - Hand.triplet i)) ∨ ∃ s, Meldable (d - sequence s) := by
-  obtain ⟨p, hp, rfl⟩ := hd
-  by_cases ht : ∃ i, 0 < p.trip i
-  · obtain ⟨i, hi⟩ := ht
-    exact Or.inl ⟨i, p.meldable_subTriplet hp hi⟩
-  by_cases hs : ∃ s, 0 < p.seq s
-  · obtain ⟨s, hs⟩ := hs
-    exact Or.inr ⟨s, p.meldable_subSequence hp hs⟩
-  exfalso
-  apply hne
-  push Not at ht hs
-  have ht' : p.trip = 0 := funext fun i ↦ le_antisymm (ht i) (hp.2 i)
-  have hs' : p.seq = 0 := funext fun i ↦ le_antisymm (hs i) (hp.1 i)
-  funext i
-  simp [MeldPlacement.hand, ht', hs']
 
 /-- To prove minimality it suffices to rule out removal of any single meld. -/
 public theorem FullSidedWait.minimal_of_no_single_meld (h : FullSidedWait c m)
@@ -173,11 +128,7 @@ public theorem FullSidedWait.minimal_n_plus_one (hn : 0 < n)
   have hz : d.size = 0 := by
     simp only [Hand.size_sub, hh] at hm
     omega
-  funext i
-  have hle : d i ≤ d.size :=
-    Finset.single_le_sum (fun j _ ↦ hd.nonneg j) (Finset.mem_univ i)
-  rw [hz] at hle
-  exact le_antisymm hle (hd.nonneg i)
+  exact (Hand.eq_of_le_of_size_eq hd.nonneg (by rw [hz]; simp [Hand.size])).symm
 
 /-- The minimal full-sided waits in order one are the six smallest waits. -/
 public theorem minimalFullSidedWait_order_one_iff {c : Hand 1} :
@@ -210,18 +161,6 @@ private theorem doubledRanksWait_eq (n : ℕ) (hn : 0 < n) :
     simp [doubledRanksWait, he, firstRank]
   · have he : i ≠ firstRank n hn := fun h ↦ hi (congrArg Fin.val h)
     simp [doubledRanksWait, hi, he]
-
-private theorem allRanks_size (n : ℕ) : (Hand.allRanks n).size = 3 * (n : ℤ) := by
-  simp [Hand.size]
-
-private theorem allRanks_classSize (n : ℕ) (r : Fin 3) :
-    (Hand.allRanks n).classSize r = n := by
-  obtain ⟨σ, _, hσ⟩ := sequentiallyMeldable_allRanks n
-  have hsize := congrArg Hand.size hσ
-  have hclass := congrArg (fun c : Hand n ↦ c.classSize r) hσ
-  rw [sequenceHand_size, allRanks_size] at hsize
-  rw [sequenceHand_classSize] at hclass
-  omega
 
 private theorem firstRank_residue (n : ℕ) (hn : 0 < n) :
     (firstRank n hn).residue = 1 := by
@@ -347,27 +286,10 @@ private theorem Meldable.classSize_le_of_multiplicity_le_two {d : Hand n}
     (hd : Meldable d) {r s : Fin 3} (h : ∀ i, i.residue = r → d i ≤ 2) :
     d.classSize r ≤ d.classSize s := by
   obtain ⟨p, hp, rfl⟩ := hd
-  have hz : (∑ i ∈ Finset.univ.filter (fun i : Rank n ↦ i.residue = r), p.trip i) = 0 := by
-    apply Finset.sum_eq_zero
-    intro i hi
-    have he := h i (Finset.mem_filter.mp hi).2
-    rw [p.hand_apply] at he
-    have h₁ := seqAt_nonneg hp.1 i.number
-    have h₂ := seqAt_nonneg hp.1 (i.number - 1)
-    have h₃ := seqAt_nonneg hp.1 (i.number - 2)
-    have ht := hp.2 i
-    change 0 ≤ p.trip i at ht
-    omega
-  rw [p.classSize_hand, p.classSize_hand, hz]
-  have hs : 0 ≤ ∑ i ∈ Finset.univ.filter (fun i : Rank n ↦ i.residue = s), p.trip i :=
-    Finset.sum_nonneg fun i _ ↦ hp.2 i
-  omega
-
-private theorem DrawPair.add_meldable {c d : Hand n} {i j : Rank n}
-    (h : DrawPair c i j) (hd : Meldable d) : DrawPair (c + d) i j := by
-  unfold DrawPair at h ⊢
-  convert h.add hd using 1
-  abel
+  have he : (∑ i, p.seq i) = p.hand.classSize r :=
+    p.sum_seq_eq_classSize_of_no_trip fun i hi ↦
+      p.trip_eq_zero_of_hand_lt hp (lt_of_le_of_lt (h i hi) (by decide))
+  exact he.ge.trans (p.sum_seq_le_classSize hp s)
 
 private theorem doubledRanksWait_not_remove_triplet (hn : 0 < n)
     (k : Rank n) (m' : ℕ) : ¬ FullSidedWait (doubledRanksWait n - Hand.triplet k) m' := by

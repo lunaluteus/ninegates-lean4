@@ -8,7 +8,6 @@ module
 public import Ninegates.Congruence
 public import Ninegates.MeldMove
 import Mathlib.Tactic.Abel
-import Mathlib.Tactic.FinCases
 
 /-!
 # Incoming intervals and two-pair decompositions
@@ -153,10 +152,7 @@ private theorem carry_triplet_right {i j q : Rank n} (hij : i.number ≤ j.numbe
       have hstep : i.number + 3 ≤ j.number := by omega
       let s : Rank n := ⟨i.number + 2, by omega⟩
       have hs : s.number = i.number + 3 := by simp [s, Rank.number, Nat.add_assoc]
-      have hsm : i.residue = s.residue := by
-        apply Fin.ext
-        simp only [Rank.residue, hs]
-        omega
+      have hsm := Rank.residue_eq_of_add_three hs
       have hs₁ : Meldable (move (twoDraws c q i) i s) := by
         have hi' : Meldable (move (twoDraws c q i) i i) := by
           simpa only [move_self] using hi
@@ -167,15 +163,6 @@ private theorem carry_triplet_right {i j q : Rank n} (hij : i.number ≤ j.numbe
       obtain ⟨r, hr₁, hr₂, hrm, he⟩ := ih (j.number - s.number) (by omega) (i := s)
         (by omega) (hsm.symm.trans hm) hs₁ (hqi.trans hcarry) rfl
       exact ⟨r, by omega, hr₂, hrm.trans hsm.symm, he⟩
-
-private theorem residue_rev_eq {i j : Rank n} (h : i.residue = j.residue) :
-    Rank.residue i.rev = Rank.residue j.rev := by
-  have hmod := congrArg Fin.val h
-  have hi := i.number_le
-  have hj := j.number_le
-  apply Fin.ext
-  simp only [Rank.residue, Rank.number_rev] at hmod ⊢
-  omega
 
 /-- Two consecutive edges yield a bidirectional edge at an intermediate rank. -/
 public theorem DrawPair.consecutive_edges (hi : DrawPair c i q) (hj : DrawPair c q j) :
@@ -196,10 +183,10 @@ public theorem DrawPair.consecutive_edges (hi : DrawPair c i q) (hj : DrawPair c
     have hin := i.number_le
     have hjn := j.number_le
     obtain ⟨r, hr₁, hr₂, hrm, hrq, hqr⟩ :=
-      carry hi.reverse hj.reverse (by simp only [Rank.number_rev]; omega) (residue_rev_eq hm)
+      carry hi.reverse hj.reverse (by simp only [Rank.number_rev]; omega) (Rank.residue_rev_eq hm)
     have hrn := Rank.number_le r
     simp only [Rank.number_rev] at hr₁ hr₂
-    have hres := residue_rev_eq hrm
+    have hres := Rank.residue_rev_eq hrm
     refine ⟨r.rev, ?_, ?_, ?_, ?_, ?_⟩
     · simp only [min_eq_right hji, Rank.number_rev]
       omega
@@ -233,10 +220,11 @@ public theorem FullSidedWait.twoPair_of_interchanging (h : FullSidedWait c m)
   simp only [Hand.size_sub, Hand.size_pair, h.size_eq] at hs
   exact ⟨p, hm, htwo, by simp only [Hand.size_sub, Hand.size_pair, h.size_eq]; omega⟩
 
-/-- Every positive-order full-sided wait has a two-pair decomposition. -/
-public theorem FullSidedWait.twoPair (h : FullSidedWait c m) (hn : 0 < n) :
+/-- Every full-sided wait has a two-pair decomposition. -/
+public theorem FullSidedWait.twoPair (h : FullSidedWait c m) :
     ∃ p q : Rank n, TwoPairDecomposition c p q ∧
       (c - Hand.pair p - Hand.pair q).size = 3 * ((m - 1 : ℕ) : ℤ) := by
+  have hn := c.order_pos_of_size_ne_zero (by rw [h.size_eq]; omega)
   let r := c.fixedClass + 1
   have hr : r ≠ c.fixedClass := by
     have hl := c.fixedClass.isLt

@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Order.Pi
 public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Fin.Rev
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.Order.Group.Int
 
 /-!
 # Ranks and virtual hands
@@ -57,6 +59,23 @@ public theorem number_injective : Function.Injective (number (n := n)) := by
   simp [number, Fin.val_rev]
   omega
 
+/-- Ranks three apart have the same residue. -/
+public theorem residue_eq_of_add_three {i j : Rank n} (h : j.number = i.number + 3) :
+    i.residue = j.residue := by
+  apply Fin.ext
+  simp only [Rank.residue, h]
+  omega
+
+/-- Reversal preserves equality of rank residues. -/
+public theorem residue_rev_eq {i j : Rank n} (h : i.residue = j.residue) :
+    Rank.residue i.rev = Rank.residue j.rev := by
+  have hmod := congrArg Fin.val h
+  have hi := i.number_le
+  have hj := j.number_le
+  apply Fin.ext
+  simp only [Rank.residue, Rank.number_rev] at hmod ⊢
+  omega
+
 public theorem residue_surjective (hn : 0 < n) :
     Function.Surjective (residue (n := n)) := by
   intro r
@@ -102,6 +121,19 @@ public theorem atRank_eq_zero_of_lt (c : Hand n) {k : ℕ} (hk : 3 * n < k) :
 
 /-- The total size of a virtual hand. -/
 @[expose] public def size (c : Hand n) : ℤ := ∑ i, c i
+
+/-- Pointwise ordered hands of the same size are equal. -/
+public theorem eq_of_le_of_size_eq {a b : Hand n} (hle : a ≤ b) (he : a.size = b.size) :
+    a = b := by
+  funext i
+  exact (Finset.sum_eq_sum_iff_of_le (s := Finset.univ) (fun j _ ↦ hle j)).mp he i
+    (Finset.mem_univ i)
+
+/-- A hand of nonzero size has positive order. -/
+public theorem order_pos_of_size_ne_zero (c : Hand n) (hsize : c.size ≠ 0) : 0 < n := by
+  by_contra hn
+  obtain rfl : n = 0 := by omega
+  simp [size] at hsize
 
 /-- The sum of one-based ranks weighted by their multiplicities. -/
 @[expose] public def rankSum (c : Hand n) : ℤ := ∑ i, (i.number : ℤ) * c i

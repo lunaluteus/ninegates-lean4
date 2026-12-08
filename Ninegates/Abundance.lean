@@ -20,18 +20,6 @@ namespace Ninegates
 
 variable {n : ℕ} {c : Hand n}
 
-/-- The size fixes the meld count when every rank has a winning draw. -/
-public theorem exists_fullSidedWait_of_draws (hn : 0 < n) (hc : 0 ≤ c)
-    (h : ∀ i, ∃ j, DrawPair c i j) : ∃ m, FullSidedWait c m := by
-  let i : Rank n := ⟨0, by omega⟩
-  obtain ⟨j, hj⟩ := h i
-  have hd : Meldable (c + Hand.tile i - Hand.pair j) := hj
-  have hnonneg := hd.size_nonneg
-  obtain ⟨k, hk⟩ := hd.size_dvd
-  simp only [Hand.size_add, Hand.size_sub, Hand.size_tile, Hand.size_pair] at hnonneg hk
-  refine ⟨k.toNat, hc, ?_, h⟩
-  omega
-
 /-- A rankwise upper bound on the contribution of canonical sequences. -/
 @[expose] public def Hand.abundanceFloor (n : ℕ) : Hand n :=
   fun i ↦ if i.number = 1 ∨ i.number = 3 * n then 2

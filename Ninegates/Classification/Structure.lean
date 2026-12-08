@@ -26,29 +26,6 @@ open scoped BigOperators
 
 variable {n m : ℕ} {c : Hand n} {x y : Fin 3} {p q : Rank n}
 
-private theorem Hand.eq_of_le_of_size_eq {a b : Hand n} (hle : a ≤ b) (he : a.size = b.size) :
-    a = b := by
-  funext i
-  by_contra hne
-  have hlt : a i < b i := lt_of_le_of_ne (hle i) hne
-  have hs : a.size < b.size :=
-    Finset.sum_lt_sum (fun j _ ↦ hle j) ⟨i, Finset.mem_univ i, hlt⟩
-  omega
-
-private theorem MeldPlacement.sum_seq_eq_classSize_of_no_trip {P : MeldPlacement n}
-    {r : Fin 3} (h : ∀ i, i.residue = r → P.trip i = 0) :
-    ∑ i, P.seq i = P.hand.classSize r := by
-  rw [P.classSize_hand]
-  have hs : (∑ i ∈ Finset.univ.filter (fun i : Rank n ↦ i.residue = r), P.trip i) = 0 :=
-    Finset.sum_eq_zero fun i hi ↦ h i (Finset.mem_filter.mp hi).2
-  simp [hs]
-
-private theorem MeldPlacement.trip_eq_zero_of_hand_lt {P : MeldPlacement n} (h : P.Nonneg)
-    {i : Rank n} (hi : P.hand i < 3) : P.trip i = 0 := by
-  have ht : 0 ≤ P.trip i := h.2 i
-  by_contra hpos
-  exact (not_le_of_gt hi) (P.three_le_of_trip h (by omega))
-
 private theorem DrawPair.residue_eq_fixed {i j : Rank n} (h : DrawPair c i j)
     (hi : i.residue = c.fixedClass) : j.residue = c.fixedClass := by
   rw [h.residue_eq, hi, (c.partnerClass_eq_self_iff _).2 rfl]

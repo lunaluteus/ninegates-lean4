@@ -263,18 +263,21 @@ public theorem sequenceHand_injective : Function.Injective (sequenceHand (n := n
 
 /-- At the right edge, the unrestricted coefficient at the penultimate rank compares classes 2
 and 1. -/
-public theorem sequenceCoeff_penultimate (c : Hand n) (hn : 0 < n) :
+public theorem sequenceCoeff_penultimate (c : Hand n) :
     sequenceCoeff c (3 * n - 1) = c.classSize 2 - c.classSize 1 := by
-  unfold sequenceCoeff
-  rw [show (3 * n - 1) % 3 = (2 : Fin 3).val by omega,
-    show (3 * n - 1 + 2) % 3 = (1 : Fin 3).val by omega]
-  have hf (r : Fin 3) (hr : r.val ≠ 0) :
-      prefixClass c (3 * n - 1) r.val = c.classSize r := by
-    have h := prefixClass_succ c (3 * n - 1) r.val
-    rw [show 3 * n - 1 + 1 = 3 * n by omega, prefixClass_full c _ (le_rfl) r,
-      ite_eq_right (by omega), add_zero] at h
-    exact h.symm
-  rw [hf 2 (by decide), hf 1 (by decide)]
+  by_cases hn : 0 < n
+  · unfold sequenceCoeff
+    rw [show (3 * n - 1) % 3 = (2 : Fin 3).val by omega,
+      show (3 * n - 1 + 2) % 3 = (1 : Fin 3).val by omega]
+    have hf (r : Fin 3) (hr : r.val ≠ 0) :
+        prefixClass c (3 * n - 1) r.val = c.classSize r := by
+      have h := prefixClass_succ c (3 * n - 1) r.val
+      rw [show 3 * n - 1 + 1 = 3 * n by omega, prefixClass_full c _ (le_rfl) r,
+        ite_eq_right (by omega), add_zero] at h
+      exact h.symm
+    rw [hf 2 (by decide), hf 1 (by decide)]
+  · obtain rfl : n = 0 := by omega
+    simp [Hand.classSize]
 
 /-- At the last rank, the unrestricted coefficient compares classes 0 and 2. -/
 public theorem sequenceCoeff_last (c : Hand n) :
@@ -314,11 +317,8 @@ public theorem virtuallySequentiallyMeldable_iff (c : Hand n) :
     simp
   · intro h
     refine ⟨fun i => sequenceCoeff c (i.val + 1), sequenceHand_coeff ⟨?_, ?_⟩⟩
-    · by_cases hn : 0 < n
-      · rw [sequenceCoeff_penultimate c hn]
-        omega
-      · obtain rfl : n = 0 := by omega
-        exact sequenceCoeff_zero c
+    · rw [sequenceCoeff_penultimate]
+      omega
     · rw [sequenceCoeff_last]
       omega
 
@@ -549,6 +549,47 @@ public theorem meldable_iff_scan (c : Hand n) :
     exact ⟨scanPlacement c, ⟨fun i => scanSeq_nonneg c (i.val + 1), ht⟩,
       scanPlacement_hand c hb⟩
 
+/-- For a canonical placement, nonnegative triplet coefficients suffice for meldability. -/
+public theorem MeldPlacement.Canonical.meldable_iff {p : MeldPlacement n} (hp : p.Canonical) :
+    Meldable p.hand ↔ 0 ≤ p.trip := by
+  constructor
+  · intro h
+    have ht := ((meldable_iff_scan _).mp h).2
+    rw [hp.eq_scanPlacement]
+    exact ht
+  · exact fun ht => ⟨p, ⟨fun i => (hp i).1, ht⟩, rfl⟩
+
+/-- The greedy placement of a meldable hand is a nonnegative witness. -/
+public theorem Meldable.scanPlacement_spec {c : Hand n} (h : Meldable c) :
+    (scanPlacement c).Nonneg ∧ (scanPlacement c).hand = c := by
+  have hc := (meldable_iff_scan c).mp h
+  exact ⟨⟨fun i => (scanPlacement_canonical c i).1, hc.2⟩, scanPlacement_hand c hc.1⟩
+
+/-- A triplet can be removed from a meldable hand exactly when it occurs in the greedy
+placement. -/
+public theorem Meldable.sub_triplet_iff {c : Hand n} (h : Meldable c) (i : Rank n) :
+    Meldable (c - Hand.triplet i) ↔ 1 ≤ scanTrip c i := by
+  let p := scanPlacement c
+  obtain ⟨hp, he⟩ := h.scanPlacement_spec
+  have hc : (p.subTriplet i).Canonical := scanPlacement_canonical c
+  have he' : c - Hand.triplet i = (p.subTriplet i).hand := by
+    rw [MeldPlacement.hand_subTriplet, he]
+  rw [he', hc.meldable_iff]
+  constructor
+  · intro ht
+    have hi := ht i
+    simp only [MeldPlacement.subTriplet, Pi.sub_apply, Hand.tile_apply, ite_true,
+      Pi.zero_apply] at hi
+    exact le_of_sub_nonneg hi
+  · intro hi k
+    have ht : 0 ≤ p.trip k := hp.2 k
+    simp only [MeldPlacement.subTriplet, Pi.zero_apply, Pi.sub_apply, Hand.tile_apply]
+    split
+    · rename_i hk
+      subst k
+      exact sub_nonneg.mpr hi
+    · omega
+
 /-- Every meldable hand has a unique nonnegative canonical placement. -/
 public theorem Meldable.existsUnique_canonical {c : Hand n} (hc : Meldable c) :
     ∃! p : MeldPlacement n, p.Nonneg ∧ p.Canonical ∧ p.hand = c := by
@@ -559,9 +600,9 @@ public theorem Meldable.existsUnique_canonical {c : Hand n} (hc : Meldable c) :
   rw [hp.2.1.eq_scanPlacement, hp.2.2]
 
 /-- The penultimate scan coefficient compares classes 2 and 1 modulo three. -/
-public theorem scanSeq_penultimate (c : Hand n) (hn : 0 < n) :
+public theorem scanSeq_penultimate (c : Hand n) :
     scanSeq c (3 * n - 1) = (c.classSize 2 - c.classSize 1) % 3 := by
-  rw [scanSeq, sequenceCoeff_penultimate c hn]
+  rw [scanSeq, sequenceCoeff_penultimate]
 
 /-- The final scan coefficient compares classes 0 and 2 modulo three. -/
 public theorem scanSeq_last (c : Hand n) :
@@ -573,13 +614,9 @@ public theorem virtuallyMeldable_iff_classSize (c : Hand n) :
     VirtuallyMeldable c ↔
       (c.classSize 0 ≡ c.classSize 1 [ZMOD 3]) ∧
       (c.classSize 1 ≡ c.classSize 2 [ZMOD 3]) := by
-  rw [virtuallyMeldable_iff_scan]
-  by_cases hn : 0 < n
-  · rw [scanSeq_penultimate c hn, scanSeq_last]
-    unfold Int.ModEq
-    omega
-  · obtain rfl : n = 0 := by omega
-    simp [Hand.classSize]
+  rw [virtuallyMeldable_iff_scan, scanSeq_penultimate, scanSeq_last]
+  unfold Int.ModEq
+  omega
 
 /-- Size and rank sum characterize virtual meldability modulo three. -/
 public theorem virtuallyMeldable_iff_size_rankSum (c : Hand n) :
